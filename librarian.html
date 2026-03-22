@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Librarian Desk — Vemu Library Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════ TOKENS ═══════════════════ */
+:root {
+  --slate-900: #0f172a;
+  --slate-800: #1e293b;
+  --slate-700: #334155;
+  --slate-600: #475569;
+  --slate-500: #64748b;
+  --slate-400: #94a3b8;
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+  --slate-50:  #f8fafc;
+
+  --emerald:       #10b981;
+  --emerald-dark:  #059669;
+  --emerald-light: #34d399;
+  --emerald-bg:    rgba(16,185,129,.1);
+  --emerald-glow:  rgba(16,185,129,.25);
+
+  --blue:      #3b82f6;
+  --blue-dark: #2563eb;
+  --blue-bg:   rgba(59,130,246,.1);
+  --blue-glow: rgba(59,130,246,.25);
+
+  --amber:    #f59e0b;
+  --amber-bg: rgba(245,158,11,.1);
+  --red:      #ef4444;
+  --red-bg:   rgba(239,68,68,.1);
+  --red-glow: rgba(239,68,68,.25);
+  --purple:   #8b5cf6;
+  --purple-bg:rgba(139,92,246,.1);
+
+  --bg:        #f0f4f8;
+  --surface:   #ffffff;
+  --surface-2: #f8fafc;
+  --border:    #e2e8f0;
+  --border-md: #cbd5e1;
+
+  --sidebar-w:    240px;
+  --sidebar-col:  64px;
+  --topbar-h:     60px;
+
+  --font-ui:      'DM Sans', sans-serif;
+  --font-display: 'Syne', sans-serif;
+  --font-mono:    'DM Mono', monospace;
+
+  --r-sm:  5px;
+  --r-md:  10px;
+  --r-lg:  14px;
+  --r-xl:  20px;
+  --r-2xl: 28px;
+
+  --sh-sm: 0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
+  --sh-md: 0 4px 16px rgba(15,23,42,.08),0 2px 6px rgba(15,23,42,.05);
+  --sh-lg: 0 12px 32px rgba(15,23,42,.1),0 4px 10px rgba(15,23,42,.06);
+  --sh-xl: 0 24px 60px rgba(15,23,42,.14);
+
+  --ease: cubic-bezier(.16,1,.3,1);
+  --snap: cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ═══════════════════ RESET ═══════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;height:100%}
+body{font-family:var(--font-ui);background:var(--bg);color:var(--slate-900);height:100%;overflow:hidden}
+button{font-family:var(--font-ui);cursor:pointer}
+input,select,textarea{font-family:var(--font-ui)}
+a{text-decoration:none;color:inherit}
+ul{list-style:none}
+
+/* ═══════════════════ SHELL ═══════════════════ */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ═══════════════════ SIDEBAR ═══════════════════ */
+.sidebar{
+  width:var(--sidebar-w);flex-shrink:0;
+  background:var(--slate-900);
+  display:flex;flex-direction:column;
+  transition:width .3s var(--ease);
+  overflow:hidden;position:relative;z-index:100;
+}
+.sidebar.collapsed{width:var(--sidebar-col)}
+
+.sb-head{
+  height:var(--topbar-h);display:flex;align-items:center;gap:10px;
+  padding:0 16px;border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0;
+}
+.sb-logo{
+  width:32px;height:32px;flex-shrink:0;border-radius:9px;
+  background:linear-gradient(135deg,var(--emerald) 0%,var(--emerald-light) 100%);
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+  box-shadow:0 4px 14px var(--emerald-glow);
+}
+.sb-brand{
+  font-family:var(--font-display);font-size:.88rem;font-weight:700;
+  color:#fff;white-space:nowrap;line-height:1.25;
+}
+.sb-brand small{display:block;font-family:var(--font-ui);font-size:.62rem;font-weight:400;color:rgba(255,255,255,.38);letter-spacing:.07em;text-transform:uppercase}
+.sidebar.collapsed .sb-brand{display:none}
+
+.sb-nav{flex:1;overflow-y:auto;padding:14px 8px;scrollbar-width:none}
+.sb-nav::-webkit-scrollbar{display:none}
+
+.sb-label{
+  font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:rgba(255,255,255,.24);padding:10px 10px 5px;
+  white-space:nowrap;transition:opacity .2s;
+}
+.sidebar.collapsed .sb-label{opacity:0}
+
+.sb-link{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 10px;border-radius:var(--r-md);
+  color:rgba(255,255,255,.5);font-size:.83rem;font-weight:500;
+  cursor:pointer;transition:all .15s;white-space:nowrap;
+  margin-bottom:2px;
+}
+.sb-link:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.88)}
+.sb-link.active{
+  background:linear-gradient(135deg,rgba(16,185,129,.22) 0%,rgba(16,185,129,.1) 100%);
+  color:var(--emerald-light);box-shadow:inset 3px 0 0 var(--emerald);
+}
+.sb-link .ico{
+  width:30px;height:30px;flex-shrink:0;
+  border-radius:8px;background:rgba(255,255,255,.05);
+  display:flex;align-items:center;justify-content:center;font-size:.95rem;
+  transition:background .15s;
+}
+.sb-link.active .ico{background:rgba(16,185,129,.2)}
+.sb-link .lbl{overflow:hidden;white-space:nowrap;transition:opacity .2s,width .2s}
+.sidebar.collapsed .sb-link .lbl{opacity:0;width:0}
+.sb-badge{
+  margin-left:auto;background:var(--red);color:#fff;
+  font-size:.58rem;font-weight:700;padding:2px 6px;
+  border-radius:99px;flex-shrink:0;transition:opacity .2s;
+}
+.sidebar.collapsed .sb-badge{opacity:0}
+
+/* tooltip collapsed */
+.sidebar.collapsed .sb-link:hover::after{
+  content:attr(data-tip);
+  position:absolute;left:calc(var(--sidebar-col) + 4px);top:50%;
+  transform:translateY(-50%);
+  background:var(--slate-700);color:#fff;
+  font-size:.75rem;padding:5px 10px;border-radius:var(--r-sm);
+  white-space:nowrap;z-index:200;box-shadow:var(--sh-md);pointer-events:none;
+}
+.sidebar.collapsed .sb-link{position:relative}
+
+.sb-foot{padding:10px 8px;border-top:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.sb-user{
+  display:flex;align-items:center;gap:9px;padding:7px 8px;
+  border-radius:var(--r-md);cursor:pointer;transition:background .15s;
+}
+.sb-user:hover{background:rgba(255,255,255,.07)}
+.sb-av{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--emerald) 0%,var(--blue) 100%);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.75rem;font-weight:700;color:#fff;
+}
+.sb-uname{font-size:.8rem;font-weight:600;color:#fff;white-space:nowrap}
+.sb-urole{font-size:.68rem;color:rgba(255,255,255,.38);white-space:nowrap}
+.sidebar.collapsed .sb-uinfo{display:none}
+
+.sb-toggle{
+  position:absolute;top:50%;right:-13px;transform:translateY(-50%);
+  width:26px;height:26px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--border);
+  box-shadow:var(--sh-md);display:flex;align-items:center;justify-content:center;
+  font-size:.7rem;cursor:pointer;z-index:101;
+  transition:transform .3s var(--ease),background .15s;color:var(--slate-500);
+}
+.sb-toggle:hover{background:var(--emerald);color:#fff;border-color:var(--emerald)}
+.sidebar.collapsed .sb-toggle{transform:translateY(-50%) rotate(180deg)}
+
+/* ═══════════════════ MAIN ═══════════════════ */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+.topbar{
+  height:var(--topbar-h);flex-shrink:0;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:14px;padding:0 24px;
+  box-shadow:var(--sh-sm);
+}
+.topbar-ttl{
+  font-family:var(--font-display);font-size:1.05rem;font-weight:700;
+  color:var(--slate-900);display:flex;align-items:center;gap:7px;
+}
+.topbar-bc{font-size:.75rem;color:var(--slate-400);margin-left:2px}
+.topbar-sp{flex:1}
+.topbar-kbd{
+  display:flex;align-items:center;gap:6px;
+  font-size:.72rem;color:var(--slate-400);
+}
+.kbd{
+  display:inline-flex;align-items:center;padding:2px 7px;
+  background:var(--slate-100);border:1px solid var(--border-md);
+  border-radius:5px;font-family:var(--font-mono);font-size:.68rem;color:var(--slate-600);
+}
+.topbar-btn{
+  width:36px;height:36px;border-radius:var(--r-md);
+  background:var(--surface-2);border:1.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.95rem;color:var(--slate-500);cursor:pointer;
+  transition:all .15s;position:relative;
+}
+.topbar-btn:hover{background:var(--emerald-bg);border-color:var(--emerald);color:var(--emerald)}
+.ndot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--red);border:2px solid var(--surface)}
+
+.content{flex:1;overflow-y:auto;padding:22px 24px}
+.content::-webkit-scrollbar{width:5px}
+.content::-webkit-scrollbar-thumb{background:var(--slate-200);border-radius:99px}
+
+/* ═══════════════════ SECTIONS ═══════════════════ */
+.section{display:none;animation:sIn .3s var(--ease)}
+.section.active{display:block}
+@keyframes sIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.sec-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.sec-hdr h2{font-family:var(--font-display);font-size:1.4rem;font-weight:700;color:var(--slate-900);line-height:1.2}
+.sec-hdr p{font-size:.8rem;color:var(--slate-500);margin-top:2px}
+
+/* ═══════════════════ CARDS ═══════════════════ */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-sm);overflow:hidden}
+.card-hdr{padding:16px 18px 0;display:flex;align-items:center;justify-content:space-between}
+.card-ttl{font-size:.88rem;font-weight:700;color:var(--slate-800)}
+.card-sub{font-size:.73rem;color:var(--slate-400);margin-top:1px}
+.card-body{padding:16px 18px}
+.card-foot{padding:12px 18px;border-top:1px solid var(--border);background:var(--surface-2);display:flex;align-items:center;gap:8px}
+
+/* ═══════════════════ STAT CARDS ═══════════════════ */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.scard{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:18px;box-shadow:var(--sh-sm);
+  transition:transform .2s,box-shadow .2s;cursor:default;
+}
+.scard:hover{transform:translateY(-2px);box-shadow:var(--sh-md)}
+.scard-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.scard-ico{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.scard-num{font-family:var(--font-display);font-size:1.7rem;font-weight:800;color:var(--slate-900);line-height:1}
+.scard-lbl{font-size:.75rem;font-weight:500;color:var(--slate-500);margin-top:4px}
+.scard-chip{font-size:.68rem;font-weight:700;padding:3px 8px;border-radius:99px}
+
+/* ═══════════════════ OMNI SEARCH ═══════════════════ */
+.omni-wrap{
+  background:linear-gradient(135deg,var(--slate-900) 0%,var(--slate-800) 100%);
+  border-radius:var(--r-xl);padding:28px 32px;
+  margin-bottom:20px;position:relative;overflow:hidden;
+}
+.omni-wrap::before{
+  content:'';position:absolute;top:-60px;right:-60px;
+  width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(16,185,129,.2) 0%,transparent 70%);
+}
+.omni-wrap::after{
+  content:'';position:absolute;bottom:-80px;left:-40px;
+  width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(59,130,246,.15) 0%,transparent 70%);
+}
+.omni-label{
+  font-family:var(--font-display);font-size:.78rem;font-weight:600;
+  color:rgba(255,255,255,.5);letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:14px;display:flex;align-items:center;gap:8px;position:relative;z-index:1;
+}
+.omni-label span{background:var(--emerald);color:#fff;padding:2px 8px;border-radius:99px;font-size:.6rem}
+.omni-field{
+  position:relative;z-index:1;
+}
+.omni-input{
+  width:100%;padding:16px 20px 16px 52px;
+  background:rgba(255,255,255,.08);
+  border:2px solid rgba(255,255,255,.12);
+  border-radius:var(--r-lg);font-size:1.05rem;
+  font-family:var(--font-display);font-weight:600;
+  color:#fff;outline:none;
+  transition:all .25s;
+  caret-color:var(--emerald);
+}
+.omni-input::placeholder{color:rgba(255,255,255,.3);font-weight:400;font-family:var(--font-ui)}
+.omni-input:focus{
+  border-color:var(--emerald);
+  background:rgba(255,255,255,.12);
+  box-shadow:0 0 0 4px rgba(16,185,129,.2);
+}
+.omni-ico{
+  position:absolute;left:18px;top:50%;transform:translateY(-50%);
+  font-size:1.2rem;pointer-events:none;transition:opacity .2s;
+}
+.omni-chips{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  display:flex;gap:6px;
+}
+.omni-chip{
+  font-size:.68rem;padding:3px 9px;border-radius:99px;font-weight:600;
+  background:rgba(255,255,255,.1);color:rgba(255,255,255,.5);
+  border:1px solid rgba(255,255,255,.1);
+}
+.omni-hint{
+  position:relative;z-index:1;margin-top:10px;
+  font-size:.75rem;color:rgba(255,255,255,.35);
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.omni-hint span{display:flex;align-items:center;gap:5px}
+
+/* ═══════════════════ GRID LAYOUTS ═══════════════════ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g-dash{display:grid;grid-template-columns:1fr 340px;gap:16px}
+
+/* ═══════════════════ BUTTONS ═══════════════════ */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:8px 16px;border-radius:var(--r-md);
+  font-size:.82rem;font-weight:600;border:none;
+  cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.btn-emerald{background:linear-gradient(135deg,var(--emerald) 0%,var(--emerald-light) 100%);color:#fff;box-shadow:0 4px 14px var(--emerald-glow)}
+.btn-emerald:hover{transform:translateY(-1px);box-shadow:0 6px 20px var(--emerald-glow)}
+.btn-blue{background:linear-gradient(135deg,var(--blue-dark) 0%,var(--blue) 100%);color:#fff;box-shadow:0 4px 14px var(--blue-glow)}
+.btn-blue:hover{transform:translateY(-1px);box-shadow:0 6px 20px var(--blue-glow)}
+.btn-slate{background:var(--slate-900);color:#fff}
+.btn-slate:hover{background:var(--slate-800)}
+.btn-outline{background:transparent;border:1.5px solid var(--border-md);color:var(--slate-600)}
+.btn-outline:hover{border-color:var(--emerald);color:var(--emerald);background:var(--emerald-bg)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1.5px solid rgba(239,68,68,.2)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-amber{background:var(--amber-bg);color:var(--amber);border:1.5px solid rgba(245,158,11,.2)}
+.btn-amber:hover{background:var(--amber);color:#fff}
+.btn-sm{padding:5px 11px;font-size:.76rem}
+.btn-lg{padding:12px 24px;font-size:.9rem}
+.btn-icon{width:32px;height:32px;padding:0;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:.88rem}
+
+/* ═══════════════════ TABLES ═══════════════════ */
+.tbl-wrap{overflow-x:auto}
+.dtbl{width:100%;border-collapse:collapse;font-size:.81rem}
+.dtbl th{
+  background:var(--slate-50);padding:10px 13px;
+  text-align:left;font-size:.68rem;font-weight:700;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--slate-500);
+  border-bottom:2px solid var(--border);white-space:nowrap;
+}
+.dtbl td{padding:11px 13px;border-bottom:1px solid var(--border);vertical-align:middle}
+.dtbl tr:hover td{background:rgba(16,185,129,.03)}
+.dtbl tr:last-child td{border-bottom:none}
+
+/* ═══════════════════ STATUS PILLS ═══════════════════ */
+.pill{font-size:.66rem;font-weight:700;padding:3px 9px;border-radius:99px;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;gap:4px}
+.p-green {background:var(--emerald-bg);color:var(--emerald-dark)}
+.p-blue  {background:var(--blue-bg);   color:var(--blue-dark)}
+.p-amber {background:var(--amber-bg);  color:#d97706}
+.p-red   {background:var(--red-bg);    color:#dc2626}
+.p-slate {background:var(--slate-100); color:var(--slate-600)}
+.p-purple{background:var(--purple-bg); color:var(--purple)}
+
+/* ═══════════════════ TOOLBAR ═══════════════════ */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.sf{position:relative;flex:1;min-width:180px}
+.sf input{
+  width:100%;padding:8px 12px 8px 34px;
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:var(--r-md);font-size:.83rem;color:var(--slate-900);
+  outline:none;transition:all .18s;
+}
+.sf input:focus{border-color:var(--emerald);box-shadow:0 0 0 3px var(--emerald-bg)}
+.sf input::placeholder{color:var(--slate-400)}
+.sf .si{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:.82rem;color:var(--slate-400);pointer-events:none}
+.fsel{
+  padding:8px 12px;background:var(--surface);border:1.5px solid var(--border);
+  border-radius:var(--r-md);font-size:.81rem;color:var(--slate-700);
+  outline:none;cursor:pointer;transition:border-color .18s;
+}
+.fsel:focus{border-color:var(--emerald)}
+
+/* ═══════════════════ FORM ═══════════════════ */
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:13px}
+.fg:last-child{margin-bottom:0}
+.flbl{font-size:.7rem;font-weight:700;color:var(--slate-600);letter-spacing:.05em;text-transform:uppercase}
+.fc{
+  padding:9px 12px;background:var(--surface-2);
+  border:1.5px solid var(--border);border-radius:var(--r-md);
+  font-size:.85rem;color:var(--slate-900);outline:none;transition:all .18s;
+  font-family:var(--font-ui);
+}
+.fc:focus{border-color:var(--emerald);background:#fff;box-shadow:0 0 0 3px var(--emerald-bg)}
+.fc::placeholder{color:var(--slate-400)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ═══════════════════ MODAL ═══════════════════ */
+.ovl{
+  position:fixed;inset:0;background:rgba(15,23,42,.55);
+  z-index:300;display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.ovl.open{display:flex;animation:ovlIn .2s}
+@keyframes ovlIn{from{opacity:0}to{opacity:1}}
+.modal{
+  background:var(--surface);border-radius:var(--r-xl);
+  box-shadow:var(--sh-xl);width:90%;max-width:520px;
+  max-height:90vh;overflow-y:auto;
+  animation:mIn .3s var(--ease);
+}
+.modal-lg{max-width:720px}
+@keyframes mIn{from{opacity:0;transform:scale(.93) translateY(18px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.mhdr{
+  padding:20px 22px 0;display:flex;align-items:center;
+  justify-content:space-between;border-bottom:1px solid var(--border);
+  padding-bottom:14px;
+}
+.mhdr h3{font-family:var(--font-display);font-size:1.1rem;font-weight:700;color:var(--slate-900)}
+.mbdy{padding:18px 22px}
+.mftr{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:var(--surface-2)}
+.mcls{
+  width:28px;height:28px;border-radius:50%;background:var(--slate-100);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:.8rem;color:var(--slate-400);transition:all .15s;
+}
+.mcls:hover{background:var(--red-bg);color:var(--red);border-color:rgba(239,68,68,.25)}
+
+/* ═══════════════════ FINE TICKER ═══════════════════ */
+.fine-ticker{
+  background:linear-gradient(135deg,#fef3c7 0%,#fef9e7 100%);
+  border:2px solid var(--amber);border-radius:var(--r-lg);
+  padding:18px;margin-bottom:14px;
+  animation:tickPulse 2s ease-in-out infinite;
+}
+@keyframes tickPulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.3)}50%{box-shadow:0 0 0 8px rgba(245,158,11,.0)}}
+.fine-calc{
+  display:flex;align-items:center;gap:8px;
+  font-family:var(--font-mono);font-size:.85rem;color:var(--slate-700);
+  margin-bottom:10px;flex-wrap:wrap;
+}
+.fine-calc .op{color:var(--slate-400);font-size:1rem}
+.fine-calc .val{
+  background:var(--surface);border:1px solid var(--amber);
+  border-radius:var(--r-sm);padding:4px 10px;
+  font-weight:700;color:var(--slate-800);
+}
+.fine-total{
+  font-family:var(--font-display);font-size:1.5rem;font-weight:800;
+  color:var(--red);text-align:center;margin:8px 0;
+}
+
+/* ═══════════════════ CIRCULATION SPLIT ═══════════════════ */
+.circ-split{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:520px}
+.circ-panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:20px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:var(--sh-sm);
+}
+.circ-panel-ttl{
+  font-family:var(--font-display);font-size:.95rem;font-weight:700;
+  color:var(--slate-800);display:flex;align-items:center;gap:8px;
+  padding-bottom:12px;border-bottom:1px solid var(--border);
+}
+
+/* User card */
+.user-id-card{
+  background:linear-gradient(135deg,var(--slate-900) 0%,var(--slate-800) 100%);
+  border-radius:var(--r-lg);padding:18px;
+  display:flex;gap:14px;align-items:center;
+}
+.uid-av{
+  width:52px;height:52px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;font-weight:700;color:#fff;
+  border:3px solid rgba(255,255,255,.2);
+}
+.uid-name{font-size:.95rem;font-weight:700;color:#fff}
+.uid-id{font-size:.72rem;color:rgba(255,255,255,.5);font-family:var(--font-mono);margin-top:2px}
+.uid-dept{font-size:.72rem;color:rgba(255,255,255,.45);margin-top:2px}
+.eligibility{
+  margin-left:auto;flex-shrink:0;
+  width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;
+}
+.elig-ok {background:rgba(16,185,129,.2);border:2px solid var(--emerald)}
+.elig-bad{background:rgba(239,68,68,.2); border:2px solid var(--red);animation:shake .4s var(--ease)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* Scan zone */
+.scan-zone{
+  border:2px dashed var(--border-md);border-radius:var(--r-lg);
+  padding:22px;text-align:center;
+  transition:all .2s;position:relative;
+}
+.scan-zone.scanning{
+  border-color:var(--emerald);background:var(--emerald-bg);
+  animation:scanPulse 1.5s ease-in-out infinite;
+}
+@keyframes scanPulse{0%,100%{box-shadow:0 0 0 0 var(--emerald-glow)}50%{box-shadow:0 0 0 8px rgba(16,185,129,0)}}
+.scan-zone input{
+  width:100%;border:none;background:transparent;
+  font-family:var(--font-mono);font-size:1.1rem;font-weight:700;
+  color:var(--slate-900);outline:none;text-align:center;
+  padding:8px 0;
+}
+.scan-icon{font-size:2.5rem;margin-bottom:8px;opacity:.4}
+.scan-label{font-size:.82rem;font-weight:600;color:var(--slate-500);margin-bottom:8px}
+
+/* Scanned books list */
+.scanned-list{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto}
+.scanned-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--r-md);transition:all .2s;
+  animation:slideIn .25s var(--ease);
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+.scanned-item.ok {border-color:var(--emerald);background:rgba(16,185,129,.05)}
+.scanned-item.err{border-color:var(--red);   background:var(--red-bg)}
+.scanned-item.ret{border-color:var(--blue);  background:var(--blue-bg)}
+.si-ico{font-size:1.2rem;flex-shrink:0}
+.si-info{flex:1}
+.si-title{font-size:.82rem;font-weight:600;color:var(--slate-800)}
+.si-sub{font-size:.7rem;color:var(--slate-500)}
+.si-remove{
+  background:none;border:none;color:var(--slate-300);
+  font-size:.85rem;cursor:pointer;transition:color .15s;padding:3px;
+}
+.si-remove:hover{color:var(--red)}
+
+/* Mode toggle */
+.mode-toggle{
+  display:flex;background:var(--slate-100);border-radius:var(--r-md);
+  padding:4px;gap:4px;
+}
+.mode-btn{
+  flex:1;padding:8px;border-radius:var(--r-sm);
+  border:none;background:transparent;
+  font-size:.8rem;font-weight:600;cursor:pointer;
+  transition:all .2s;color:var(--slate-500);
+}
+.mode-btn.active{
+  background:var(--surface);box-shadow:var(--sh-sm);
+  color:var(--slate-900);
+}
+.mode-btn.issue.active{color:var(--emerald)}
+.mode-btn.ret.active{color:var(--blue)}
+
+/* ═══════════════════ SCANNER INPUT ═══════════════════ */
+.scanner-field{
+  position:relative;background:var(--slate-900);
+  border-radius:var(--r-lg);padding:20px;
+  display:flex;align-items:center;gap:14px;
+}
+.scanner-field input{
+  flex:1;background:transparent;border:none;
+  font-family:var(--font-mono);font-size:1.1rem;font-weight:700;
+  color:var(--emerald-light);outline:none;letter-spacing:.08em;
+}
+.scanner-field input::placeholder{color:rgba(16,185,129,.3);font-size:.9rem}
+.scanner-cursor{
+  width:2px;height:1.4rem;background:var(--emerald);
+  animation:blink .8s step-end infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.scanner-label{font-size:.68rem;font-family:var(--font-mono);color:rgba(16,185,129,.5);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px}
+
+/* Auto-filled fields */
+.autofill-field{position:relative}
+.autofill-badge{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font-size:.6rem;font-weight:700;padding:2px 7px;border-radius:99px;
+  background:var(--emerald-bg);color:var(--emerald-dark);
+}
+
+/* ═══════════════════ PAGINATION ═══════════════════ */
+.pgn{display:flex;align-items:center;gap:4px}
+.pgn-btn{
+  width:30px;height:30px;border-radius:var(--r-sm);
+  border:1.5px solid var(--border);background:var(--surface);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.78rem;font-weight:600;cursor:pointer;color:var(--slate-500);
+  transition:all .15s;
+}
+.pgn-btn:hover{border-color:var(--emerald);color:var(--emerald);background:var(--emerald-bg)}
+.pgn-btn.active{background:var(--slate-900);border-color:var(--slate-900);color:#fff}
+
+/* ═══════════════════ SUCCESS / ERROR FEEDBACK ═══════════════════ */
+.feedback-anim{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:28px;gap:8px;
+  border-radius:var(--r-lg);margin-bottom:12px;
+  animation:fbIn .4s var(--snap);
+}
+@keyframes fbIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.fb-icon{font-size:3.5rem;line-height:1}
+.fb-msg{font-size:.88rem;font-weight:600;text-align:center}
+.fb-ok {background:var(--emerald-bg)}
+.fb-err{background:var(--red-bg)}
+
+/* ═══════════════════ DUE TODAY LIST ═══════════════════ */
+.due-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.due-item:last-child{border-bottom:none}
+.due-av{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700;color:#fff}
+.due-name{font-size:.82rem;font-weight:600;color:var(--slate-800)}
+.due-book{font-size:.72rem;color:var(--slate-500)}
+.due-days{margin-left:auto;font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:99px;flex-shrink:0}
+
+/* ═══════════════════ TOAST ═══════════════════ */
+.toast-box{position:fixed;bottom:22px;right:22px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;border-radius:var(--r-md);
+  background:var(--slate-900);color:#fff;box-shadow:var(--sh-lg);
+  font-size:.83rem;pointer-events:all;
+  animation:tIn .3s var(--ease);min-width:260px;max-width:340px;
+}
+.toast-ok  {border-left:3px solid var(--emerald)}
+.toast-err {border-left:3px solid var(--red)}
+.toast-info{border-left:3px solid var(--blue)}
+.toast-warn{border-left:3px solid var(--amber)}
+.toast .ti{font-size:1rem;flex-shrink:0}
+.toast .tm{flex:1;line-height:1.4}
+.toast .tc{background:none;border:none;color:rgba(255,255,255,.4);cursor:pointer;font-size:.8rem;padding:2px}
+.toast .tc:hover{color:#fff}
+@keyframes tIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+
+/* ═══════════════════ REPORTS ═══════════════════ */
+.rpt-filters{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.date-pills{display:flex;gap:6px;flex-wrap:wrap}
+.dpill{padding:5px 13px;border-radius:99px;border:1.5px solid var(--border);background:var(--surface);font-size:.76rem;font-weight:500;color:var(--slate-500);cursor:pointer;transition:all .15s}
+.dpill:hover{border-color:var(--emerald);color:var(--emerald)}
+.dpill.active{background:var(--slate-900);border-color:var(--slate-900);color:#fff}
+
+/* chart wrap */
+.cw{position:relative}
+.cw canvas{max-height:250px}
+
+/* ═══════════════════ DISCARD MODAL ═══════════════════ */
+.reason-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.reason-opt{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border:1.5px solid var(--border);border-radius:var(--r-md);
+  cursor:pointer;transition:all .15s;
+}
+.reason-opt:hover{border-color:var(--red);background:var(--red-bg)}
+.reason-opt.selected{border-color:var(--red);background:var(--red-bg)}
+.reason-opt input[type=radio]{accent-color:var(--red)}
+
+/* ═══════════════════ INVENTORY SCANNER PANEL ═══════════════════ */
+.inv-scan-wrap{
+  background:var(--slate-900);border-radius:var(--r-xl);
+  padding:24px;margin-bottom:20px;
+}
+.inv-scan-ttl{
+  font-family:var(--font-display);font-size:.78rem;font-weight:700;
+  color:rgba(255,255,255,.4);letter-spacing:.12em;text-transform:uppercase;
+  margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;
+}
+.inv-filled-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.ifield{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  border-radius:var(--r-md);padding:12px 14px;
+}
+.ifield.filled{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.07)}
+.if-lbl{font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.35);margin-bottom:4px}
+.if-val{font-size:.88rem;font-weight:600;color:#fff}
+.if-val.empty{color:rgba(255,255,255,.2);font-weight:400;font-style:italic}
+
+/* ═══════════════════ PRINT STYLES ═══════════════════ */
+@media print{
+  .sidebar,.topbar,.toast-box,.toolbar .btn,button:not(.print-ok){display:none!important}
+  .main{overflow:visible}
+  .content{overflow:visible;padding:0}
+  body{overflow:visible}
+  .dtbl th,.dtbl td{font-size:11px}
+}
+
+/* ═══════════════════ RESPONSIVE ═══════════════════ */
+@media(max-width:1080px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .g-dash{grid-template-columns:1fr}
+  .circ-split{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .sidebar{position:fixed;height:100vh;z-index:300;transform:translateX(-100%);transition:transform .3s var(--ease)}
+  .sidebar.mob-open{transform:translateX(0)}
+  .content{padding:14px}
+  .topbar{padding:0 14px}
+  .fr{grid-template-columns:1fr}
+  .inv-filled-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast-box" id="toastBox"></div>
+
+<!-- ═══════ MODALS ═══════ -->
+
+<!-- Fine Confirmation Modal -->
+<div class="ovl" id="fineModal">
+  <div class="modal">
+    <div class="mhdr">
+      <h3>💰 Fine Confirmation</h3>
+      <button class="mcls" onclick="closeM('fineModal')">✕</button>
+    </div>
+    <div class="mbdy" id="fineModalBody"></div>
+    <div class="mftr">
+      <button class="btn btn-outline" onclick="waveFine()">🤝 Waive Fine</button>
+      <button class="btn btn-amber" onclick="addToLedger()">📒 Add to Ledger</button>
+      <button class="btn btn-emerald" onclick="payFine()">✅ Pay Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Discard Modal -->
+<div class="ovl" id="discardModal">
+  <div class="modal">
+    <div class="mhdr">
+      <h3>🗑️ Mark Book as Lost / Damaged</h3>
+      <button class="mcls" onclick="closeM('discardModal')">✕</button>
+    </div>
+    <div class="mbdy">
+      <p style="font-size:.83rem;color:var(--slate-500);margin-bottom:16px;line-height:1.6">
+        This will reduce available copies and generate a loss entry in the admin report.
+        Select the reason below.
+      </p>
+      <div class="reason-opts" id="reasonOpts">
+        <label class="reason-opt" onclick="selectReason(this)"><input type="radio" name="reason" value="Lost"> 📦 Book is Lost / Cannot be found</label>
+        <label class="reason-opt" onclick="selectReason(this)"><input type="radio" name="reason" value="Damaged"> 🔥 Book is Severely Damaged</label>
+        <label class="reason-opt" onclick="selectReason(this)"><input type="radio" name="reason" value="Worn"> 📄 Worn Out — End of Life</label>
+        <label class="reason-opt" onclick="selectReason(this)"><input type="radio" name="reason" value="Other"> ❓ Other</label>
+      </div>
+      <div class="fg">
+        <label class="flbl">Additional Notes</label>
+        <textarea class="fc" id="discardNotes" rows="3" placeholder="Describe the condition or circumstances…"></textarea>
+      </div>
+    </div>
+    <div class="mftr">
+      <button class="btn btn-outline" onclick="closeM('discardModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDiscard()">⚠️ Confirm & Log Loss</button>
+    </div>
+  </div>
+</div>
+
+<!-- Waive Reason Modal -->
+<div class="ovl" id="waiveModal">
+  <div class="modal">
+    <div class="mhdr">
+      <h3>🤝 Waive Fine — Reason Required</h3>
+      <button class="mcls" onclick="closeM('waiveModal')">✕</button>
+    </div>
+    <div class="mbdy">
+      <div class="fg">
+        <label class="flbl">Reason for Waiver *</label>
+        <select class="fc" id="waiveReason">
+          <option value="">Select a reason</option>
+          <option>Medical emergency</option>
+          <option>System downtime</option>
+          <option>First-time offender — goodwill</option>
+          <option>Faculty / Staff privilege</option>
+          <option>Other (admin approval required)</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label class="flbl">Notes</label>
+        <textarea class="fc" id="waiveNotes" rows="2" placeholder="Optional additional notes…"></textarea>
+      </div>
+    </div>
+    <div class="mftr">
+      <button class="btn btn-outline" onclick="closeM('waiveModal')">Cancel</button>
+      <button class="btn btn-emerald" onclick="confirmWaive()">✅ Confirm Waiver</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Book Modal -->
+<div class="ovl" id="addBookModal">
+  <div class="modal modal-lg">
+    <div class="mhdr">
+      <h3>📖 Add New Book</h3>
+      <button class="mcls" onclick="closeM('addBookModal')">✕</button>
+    </div>
+    <div class="mbdy" id="addBookBody"></div>
+    <div class="mftr">
+      <button class="btn btn-outline" onclick="closeM('addBookModal')">Cancel</button>
+      <button class="btn btn-emerald" onclick="saveNewBook()">💾 Save to Inventory</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ APP SHELL ═══════ -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <button class="sb-toggle" id="sbToggle" onclick="toggleSb()" title="Collapse">◀</button>
+    <div class="sb-head">
+      <div class="sb-logo">📚</div>
+      <div class="sb-brand">Vemu Library<small>Librarian Desk</small></div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-label">Desk</div>
+      <div class="sb-link active" data-sec="dashboard" data-tip="Dashboard" onclick="nav('dashboard',this)">
+        <div class="ico">🏠</div><span class="lbl">Dashboard</span>
+      </div>
+      <div class="sb-label">Circulation</div>
+      <div class="sb-link" data-sec="circulation" data-tip="Circulation" onclick="nav('circulation',this)">
+        <div class="ico">🔄</div><span class="lbl">Circulation Hub</span>
+        <span class="sb-badge" id="badgeCirc">5</span>
+      </div>
+      <div class="sb-label">Catalog</div>
+      <div class="sb-link" data-sec="inventory" data-tip="Inventory" onclick="nav('inventory',this)">
+        <div class="ico">📖</div><span class="lbl">Inventory Manager</span>
+      </div>
+      <div class="sb-label">Reports</div>
+      <div class="sb-link" data-sec="reports" data-tip="Reports" onclick="nav('reports',this)">
+        <div class="ico">📊</div><span class="lbl">Reports & Logs</span>
+      </div>
+    </nav>
+    <div class="sb-foot">
+      <div class="sb-user">
+        <div class="sb-av">KD</div>
+        <div class="sb-uinfo">
+          <div class="sb-uname">Kavitha Devi</div>
+          <div class="sb-urole">Librarian · LIB-003</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-ttl">
+        <span id="tbIcon">🏠</span>
+        <span id="tbTitle">Librarian Desk</span>
+        <span class="topbar-bc" id="tbBc">/ Dashboard</span>
+      </div>
+      <div class="topbar-sp"></div>
+      <div class="topbar-kbd">
+        <span class="kbd">Alt</span>+<span class="kbd">S</span> Search &nbsp;
+        <span class="kbd">Alt</span>+<span class="kbd">I</span> Issue &nbsp;
+        <span class="kbd">Alt</span>+<span class="kbd">R</span> Return
+      </div>
+      <button class="topbar-btn" title="Notifications" onclick="toast('info','3 books due today — check Dashboard.','🔔')">🔔<span class="ndot"></span></button>
+      <button class="topbar-btn" title="Print Page" onclick="window.print()">🖨️</button>
+      <button class="topbar-btn" title="Logout" onclick="toast('info','Logging out…','👋')">🚪</button>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="content" id="mainContent">
+
+      <!-- ═══════════════ DASHBOARD ═══════════════ -->
+      <section class="section active" id="sec-dashboard">
+
+        <!-- Omni Search -->
+        <div class="omni-wrap">
+          <div class="omni-label">
+            Omni Search
+            <span>Alt+S</span>
+          </div>
+          <div class="omni-field">
+            <span class="omni-ico">🔍</span>
+            <input class="omni-input" id="omniInput" placeholder="Scan ISBN · type Book Title · enter Student ID…"
+              oninput="handleOmni(this.value)" onfocus="this.parentElement.querySelector('.omni-ico').style.opacity='1'"
+              autocomplete="off">
+            <div class="omni-chips">
+              <span class="omni-chip">ISBN</span>
+              <span class="omni-chip">Title</span>
+              <span class="omni-chip">Student ID</span>
+            </div>
+          </div>
+          <div class="omni-hint">
+            <span>⏎ Search</span>
+            <span>↑↓ Navigate</span>
+            <span>Esc Clear</span>
+            <span>Auto-detects ISBN vs ID vs Title</span>
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="stats-row">
+          <div class="scard">
+            <div class="scard-top">
+              <div class="scard-ico" style="background:var(--red-bg)">📅</div>
+              <span class="scard-chip" style="background:var(--red-bg);color:var(--red)">Urgent</span>
+            </div>
+            <div class="scard-num" id="s-due">12</div>
+            <div class="scard-lbl">Books Due Today</div>
+          </div>
+          <div class="scard">
+            <div class="scard-top">
+              <div class="scard-ico" style="background:var(--blue-bg)">📦</div>
+              <span class="scard-chip" style="background:var(--blue-bg);color:var(--blue)">Process</span>
+            </div>
+            <div class="scard-num" id="s-new">7</div>
+            <div class="scard-lbl">New Arrivals</div>
+          </div>
+          <div class="scard">
+            <div class="scard-top">
+              <div class="scard-ico" style="background:var(--amber-bg)">⚖️</div>
+              <span class="scard-chip" style="background:var(--amber-bg);color:var(--amber)">₹1,240</span>
+            </div>
+            <div class="scard-num" id="s-fine">24</div>
+            <div class="scard-lbl">Pending Fines</div>
+          </div>
+          <div class="scard">
+            <div class="scard-top">
+              <div class="scard-ico" style="background:var(--emerald-bg)">🔄</div>
+              <span class="scard-chip" style="background:var(--emerald-bg);color:var(--emerald)">Today</span>
+            </div>
+            <div class="scard-num" id="s-tx">38</div>
+            <div class="scard-lbl">Transactions Today</div>
+          </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="g-dash">
+
+          <!-- Left: Due Today + Quick Actions -->
+          <div style="display:flex;flex-direction:column;gap:16px">
+
+            <!-- Quick Action Cards -->
+            <div class="g2" style="margin-bottom:0">
+              <div class="card" style="cursor:pointer;border:2px solid transparent;transition:border-color .2s" onclick="nav('circulation',document.querySelector('[data-sec=circulation]'));setTimeout(()=>{setMode('issue')},100)">
+                <div class="card-body" style="padding:20px;text-align:center">
+                  <div style="font-size:2.2rem;margin-bottom:8px">📤</div>
+                  <div style="font-family:var(--font-display);font-size:1rem;font-weight:700;color:var(--slate-900)">Issue Book</div>
+                  <div style="font-size:.75rem;color:var(--slate-400);margin-top:4px">Scan ID + ISBN to issue</div>
+                  <div style="margin-top:12px"><span class="kbd">Alt+I</span></div>
+                </div>
+              </div>
+              <div class="card" style="cursor:pointer;transition:border-color .2s" onclick="nav('circulation',document.querySelector('[data-sec=circulation]'));setTimeout(()=>{setMode('return')},100)">
+                <div class="card-body" style="padding:20px;text-align:center">
+                  <div style="font-size:2.2rem;margin-bottom:8px">📥</div>
+                  <div style="font-family:var(--font-display);font-size:1rem;font-weight:700;color:var(--slate-900)">Return Book</div>
+                  <div style="font-size:.75rem;color:var(--slate-400);margin-top:4px">Auto-calculates fines</div>
+                  <div style="margin-top:12px"><span class="kbd">Alt+R</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Due Today -->
+            <div class="card">
+              <div class="card-hdr">
+                <div>
+                  <div class="card-ttl">📅 Due Today</div>
+                  <div class="card-sub">Books that must be returned by end of day</div>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="toast('info','Reminder emails sent to all overdue users.','📧')">📧 Send Reminders</button>
+              </div>
+              <div class="card-body" id="dueList" style="padding-top:8px"></div>
+            </div>
+
+            <!-- Issue Chart -->
+            <div class="card">
+              <div class="card-hdr">
+                <div class="card-ttl">📈 Today's Issue / Return Trend</div>
+              </div>
+              <div class="card-body">
+                <div class="cw"><canvas id="dashChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Recent Activity -->
+          <div class="card" style="align-self:flex-start;position:sticky;top:0">
+            <div class="card-hdr">
+              <div>
+                <div class="card-ttl">⚡ Recent Activity</div>
+                <div class="card-sub">Last 10 desk transactions</div>
+              </div>
+            </div>
+            <div class="card-body" style="padding-top:8px" id="recentFeed"></div>
+            <div class="card-foot">
+              <button class="btn btn-outline btn-sm" onclick="toast('info','Undo last action? This connects to your API.','↩️')">↩️ Undo Last</button>
+              <button class="btn btn-outline btn-sm" style="margin-left:auto" onclick="nav('reports',document.querySelector('[data-sec=reports]'))">Full Log →</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ═══════════════ CIRCULATION HUB ═══════════════ -->
+      <section class="section" id="sec-circulation">
+        <div class="sec-hdr">
+          <div>
+            <h2>Circulation Hub</h2>
+            <p>Split-screen issue & return desk — scan Student ID then Book ISBNs</p>
+          </div>
+          <div style="display:flex;gap:8px">
+            <div class="mode-toggle">
+              <button class="mode-btn issue active" id="mBtnIssue" onclick="setMode('issue')">📤 Issue Mode</button>
+              <button class="mode-btn ret" id="mBtnReturn" onclick="setMode('return')">📥 Return Mode</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="circ-split">
+
+          <!-- LEFT: Student Panel -->
+          <div class="circ-panel">
+            <div class="circ-panel-ttl">👤 Student / Faculty Lookup</div>
+
+            <!-- Scan Student ID -->
+            <div>
+              <div style="font-size:.7rem;font-weight:700;color:var(--slate-500);letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px">Scan or Enter User ID</div>
+              <div style="position:relative">
+                <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.9rem;color:var(--slate-400);pointer-events:none">🪪</span>
+                <input class="fc" id="studentIdInput" style="padding-left:36px;font-family:var(--font-mono);font-weight:700"
+                  placeholder="e.g. 22VR1A0501"
+                  onkeydown="if(event.key==='Enter')lookupStudent(this.value)">
+              </div>
+              <button class="btn btn-slate btn-sm" style="margin-top:8px;width:100%" onclick="lookupStudent(document.getElementById('studentIdInput').value)">🔍 Look Up</button>
+            </div>
+
+            <!-- User Info Card -->
+            <div id="userInfoCard">
+              <div style="text-align:center;padding:20px;color:var(--slate-300)">
+                <div style="font-size:2.5rem;margin-bottom:8px">👤</div>
+                <div style="font-size:.83rem">Enter a student/faculty ID to view details</div>
+              </div>
+            </div>
+
+            <!-- Books Currently Held -->
+            <div id="booksHeldSection" style="display:none">
+              <div style="font-size:.72rem;font-weight:700;color:var(--slate-500);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px">Books Currently Held</div>
+              <div id="booksHeldList" class="scanned-list"></div>
+            </div>
+
+          </div>
+
+          <!-- RIGHT: Book Scan Panel -->
+          <div class="circ-panel">
+            <div class="circ-panel-ttl" id="bookPanelTitle">📤 Scan Books to Issue</div>
+
+            <!-- Mode info banner -->
+            <div id="modeBanner" style="background:var(--emerald-bg);border:1px solid var(--emerald);border-radius:var(--r-md);padding:10px 14px;font-size:.8rem;font-weight:600;color:var(--emerald-dark)">
+              📤 Issue Mode: Scan ISBNs below to add books to this transaction
+            </div>
+
+            <!-- Scan Zone -->
+            <div>
+              <div style="font-size:.7rem;font-weight:700;color:var(--slate-500);letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px">Scan Book ISBN</div>
+              <div class="scan-zone" id="scanZone" onclick="document.getElementById('isbnInput').focus()">
+                <div class="scan-icon" id="scanZoneIcon">⬛</div>
+                <div class="scan-label">Click here, then scan barcode or type ISBN</div>
+                <input id="isbnInput" style="position:absolute;opacity:0;width:1px" autocomplete="off"
+                  onkeydown="if(event.key==='Enter')processIsbn(this.value)"
+                  onfocus="document.getElementById('scanZone').classList.add('scanning')"
+                  onblur="document.getElementById('scanZone').classList.remove('scanning')">
+              </div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <input class="fc" id="manualIsbn" style="font-family:var(--font-mono);flex:1" placeholder="Or type ISBN manually…" autocomplete="off">
+                <button class="btn btn-slate btn-sm" onclick="processIsbn(document.getElementById('manualIsbn').value)">Add</button>
+              </div>
+            </div>
+
+            <!-- Scanned Books -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <div style="font-size:.72rem;font-weight:700;color:var(--slate-500);letter-spacing:.06em;text-transform:uppercase">Queued Books</div>
+                <button class="btn btn-outline btn-sm" onclick="clearQueue()">🗑 Clear All</button>
+              </div>
+              <div id="scannedList" class="scanned-list">
+                <div style="text-align:center;padding:20px;color:var(--slate-300);font-size:.83rem">
+                  No books scanned yet
+                </div>
+              </div>
+            </div>
+
+            <!-- Feedback area -->
+            <div id="circFeedback"></div>
+
+            <!-- Confirm Button -->
+            <button class="btn btn-emerald btn-lg" style="width:100%;margin-top:auto" id="confirmTxBtn" onclick="confirmTransaction()" disabled style="opacity:.5">
+              ✅ Confirm Transaction
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ INVENTORY ═══════════════ -->
+      <section class="section" id="sec-inventory">
+        <div class="sec-hdr">
+          <div>
+            <h2>Inventory Manager</h2>
+            <p>Scanner-mode quick add · Edit · Mark as Lost/Damaged</p>
+          </div>
+          <button class="btn btn-emerald" onclick="openAddBook()">＋ Add Book (Scanner)</button>
+        </div>
+
+        <!-- Scanner Add Panel -->
+        <div class="inv-scan-wrap">
+          <div class="inv-scan-ttl">
+            <span>📡 Quick-Add Scanner Mode</span>
+            <button class="btn btn-sm" style="background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);border:none" onclick="clearScannerFields()">✕ Clear</button>
+          </div>
+          <div class="scanner-label">ISBN — Scan Barcode or Type</div>
+          <div class="scanner-field">
+            <span style="font-size:1.2rem;flex-shrink:0">⬛</span>
+            <input id="invIsbn" placeholder="Awaiting scan…" autocomplete="off"
+              oninput="if(this.value.length>=10)autoFillBook(this.value)"
+              onkeydown="if(event.key==='Enter')autoFillBook(this.value)">
+            <div class="scanner-cursor"></div>
+          </div>
+          <div class="inv-filled-grid" id="invFilledGrid">
+            <div class="ifield"><div class="if-lbl">Title</div><div class="if-val empty" id="if-title">— Awaiting scan —</div></div>
+            <div class="ifield"><div class="if-lbl">Author</div><div class="if-val empty" id="if-author">— Awaiting scan —</div></div>
+            <div class="ifield"><div class="if-lbl">Publisher</div><div class="if-val empty" id="if-publisher">— Awaiting scan —</div></div>
+            <div class="ifield"><div class="if-lbl">Category</div><div class="if-val empty" id="if-category">— Awaiting scan —</div></div>
+            <div class="ifield" id="if-edition-wrap"><div class="if-lbl">Edition <span style="color:var(--amber)">★ Manual</span></div><input class="fc" id="if-edition" style="margin-top:4px;background:rgba(255,255,255,.08);border-color:rgba(245,158,11,.4);color:#fff" placeholder="e.g. 4th Edition"></div>
+            <div class="ifield" id="if-shelf-wrap"><div class="if-lbl">Shelf Location <span style="color:var(--amber)">★ Manual</span></div><input class="fc" id="if-shelf" style="margin-top:4px;background:rgba(255,255,255,.08);border-color:rgba(245,158,11,.4);color:#fff" placeholder="e.g. A-2-S-3"></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:16px">
+            <button class="btn btn-emerald" id="invAddBtn" onclick="addFromScanner()" disabled style="opacity:.4">📚 Add to Inventory</button>
+            <button class="btn btn-outline" style="background:rgba(255,255,255,.05);color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.1)" onclick="openAddBook()">✏️ Full Form</button>
+          </div>
+        </div>
+
+        <!-- Filter Toolbar -->
+        <div class="toolbar">
+          <div class="sf">
+            <span class="si">🔍</span>
+            <input type="text" placeholder="Search title, author, ISBN…" id="invSearch" oninput="filterInv()">
+          </div>
+          <select class="fsel" id="invCatF" onchange="filterInv()">
+            <option value="">All Categories</option>
+            <option>Computer Science</option>
+            <option>Electronics</option>
+            <option>Mathematics</option>
+            <option>Management</option>
+            <option>Physics</option>
+            <option>General Fiction</option>
+          </select>
+          <select class="fsel" id="invStatF" onchange="filterInv()">
+            <option value="">All Status</option>
+            <option>Available</option>
+            <option>Issued</option>
+            <option>Lost</option>
+            <option>Damaged</option>
+          </select>
+          <span style="font-size:.78rem;color:var(--slate-400)" id="invCount"></span>
+        </div>
+
+        <div class="card">
+          <div class="tbl-wrap">
+            <table class="dtbl">
+              <thead>
+                <tr>
+                  <th>Book</th>
+                  <th>ISBN</th>
+                  <th>Category</th>
+                  <th>Total / Avail</th>
+                  <th>Location</th>
+                  <th>Condition</th>
+                  <th>Status</th>
+                  <th style="text-align:right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="invTbody"></tbody>
+            </table>
+          </div>
+          <div class="card-foot">
+            <span style="font-size:.75rem;color:var(--slate-400)" id="invPaginInfo"></span>
+            <div style="margin-left:auto" class="pgn" id="invPagination"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════ REPORTS ═══════════════ -->
+      <section class="section" id="sec-reports">
+        <div class="sec-hdr">
+          <div>
+            <h2>Reports & Daily Logs</h2>
+            <p>Issue/Return history, fines, and inventory changes</p>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-outline" onclick="toast('info','Exporting CSV…','📥')">📥 Export CSV</button>
+            <button class="btn btn-blue print-ok" onclick="window.print()">🖨️ Print to PDF</button>
+          </div>
+        </div>
+
+        <!-- Date Filters -->
+        <div class="rpt-filters">
+          <div class="date-pills">
+            <div class="dpill active" onclick="selDP(this,'today')">Today</div>
+            <div class="dpill" onclick="selDP(this,'7d')">Last 7 Days</div>
+            <div class="dpill" onclick="selDP(this,'30d')">This Month</div>
+            <div class="dpill" onclick="selDP(this,'custom')">Custom Range</div>
+          </div>
+          <input type="date" class="fsel" id="rptFrom" style="font-size:.78rem">
+          <span style="font-size:.78rem;color:var(--slate-400)">to</span>
+          <input type="date" class="fsel" id="rptTo" style="font-size:.78rem">
+          <select class="fsel" id="rptType" onchange="filterRpt()">
+            <option value="">All Types</option>
+            <option value="Issued">Issued</option>
+            <option value="Returned">Returned</option>
+            <option value="Fine Paid">Fine Paid</option>
+            <option value="Lost">Lost / Damaged</option>
+          </select>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="g3" style="margin-bottom:18px">
+          <div class="card"><div class="card-body" style="display:flex;align-items:center;gap:14px">
+            <div style="font-size:2rem">📤</div>
+            <div><div style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;color:var(--slate-900)" id="rTotalIssue">38</div>
+            <div style="font-size:.75rem;color:var(--slate-500)">Issued Today</div></div>
+          </div></div>
+          <div class="card"><div class="card-body" style="display:flex;align-items:center;gap:14px">
+            <div style="font-size:2rem">📥</div>
+            <div><div style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;color:var(--slate-900)" id="rTotalReturn">31</div>
+            <div style="font-size:.75rem;color:var(--slate-500)">Returned Today</div></div>
+          </div></div>
+          <div class="card"><div class="card-body" style="display:flex;align-items:center;gap:14px">
+            <div style="font-size:2rem">⚖️</div>
+            <div><div style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;color:var(--red)" id="rTotalFine">₹320</div>
+            <div style="font-size:.75rem;color:var(--slate-500)">Fines Collected</div></div>
+          </div></div>
+        </div>
+
+        <!-- Chart -->
+        <div class="g2" style="margin-bottom:18px">
+          <div class="card">
+            <div class="card-hdr"><div class="card-ttl">📈 Hourly Activity (Today)</div></div>
+            <div class="card-body"><div class="cw"><canvas id="rptChart"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><div class="card-ttl">📊 Transaction Breakdown</div></div>
+            <div class="card-body"><div class="cw"><canvas id="rptPie" style="max-height:220px"></canvas></div></div>
+          </div>
+        </div>
+
+        <!-- Log Table -->
+        <div class="card" id="printableLog">
+          <div class="card-hdr" style="margin-bottom:0">
+            <div>
+              <div class="card-ttl">📋 Daily Issue / Return Log</div>
+              <div class="card-sub" id="logDate"></div>
+            </div>
+            <div class="sf" style="max-width:220px;margin-bottom:0">
+              <span class="si">🔍</span>
+              <input type="text" placeholder="Filter log…" id="rptSearch" oninput="filterRpt()">
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="dtbl">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>User</th>
+                  <th>Book</th>
+                  <th>Type</th>
+                  <th>Due Date</th>
+                  <th>Fine (₹)</th>
+                  <th>Librarian</th>
+                </tr>
+              </thead>
+              <tbody id="rptTbody"></tbody>
+            </table>
+          </div>
+          <div class="card-foot">
+            <span style="font-size:.75rem;color:var(--slate-400)" id="rptCount"></span>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════════════
+   MOCK DATA
+═══════════════════════════════ */
+const STUDENTS = {
+  '22VR1A0501':{ name:'Ravi Kumar',   dept:'CS & Engineering', av:'RK', color:'#3b82f6', books:2, maxBooks:3, overdue:0, status:'ok' },
+  '21VR1A0223':{ name:'Priya Reddy',  dept:'Electronics',      av:'PR', color:'#8b5cf6', books:3, maxBooks:3, overdue:1, status:'overdue' },
+  '23VR1A0301':{ name:'Ananya Patel', dept:'Mechanical Engg',  av:'AP', color:'#10b981', books:1, maxBooks:3, overdue:0, status:'ok' },
+  'FAC-2019-004':{ name:'Dr. Srinivas Rao',dept:'CS Faculty',  av:'SR', color:'#f59e0b', books:1, maxBooks:5, overdue:0, status:'ok' },
+  '22VR1A0609':{ name:'Harsha Vardhan',dept:'IT',              av:'HV', color:'#ef4444', books:2, maxBooks:3, overdue:2, status:'blocked' },
+};
+
+const BOOKS_DB = {
+  '9780262033848':{ title:'Introduction to Algorithms',   author:'Cormen, Leiserson',  publisher:'MIT Press',      category:'Computer Science', avail:5, location:'A-2-S-3', status:'Available', condition:'Good' },
+  '9780128145302':{ title:'Digital Electronics & Design', author:'David Harris',        publisher:'Morgan Kaufmann', category:'Electronics',      avail:0, location:'B-1-S-2', status:'Issued',    condition:'Fair' },
+  '9788174091955':{ title:'Engineering Mathematics',      author:'B.S. Grewal',         publisher:'Khanna Pub',     category:'Mathematics',      avail:10,location:'C-3-S-1', status:'Available', condition:'Good' },
+  '9781118063330':{ title:'Operating System Concepts',    author:'Silberschatz, Galvin',publisher:'Wiley',          category:'Computer Science', avail:3, location:'A-1-S-4', status:'Available', condition:'Good' },
+  '9780073398273':{ title:'Fluid Mechanics',              author:'Frank White',          publisher:'McGraw-Hill',    category:'Mechanical',       avail:5, location:'G-1-S-2', status:'Available', condition:'Good' },
+  '9780062315007':{ title:'The Alchemist',                author:'Paulo Coelho',         publisher:'HarperOne',     category:'General Fiction',  avail:2, location:'F-1-S-1', status:'Available', condition:'Excellent' },
+};
+
+const ALL_BOOKS_LIST = Object.entries(BOOKS_DB).map(([isbn,b],i)=>({...b,isbn,id:i+1}));
+
+const RECENT_ACTIVITY = [
+  { type:'issue',  icon:'📤', user:'Ravi Kumar',    book:'Intro to Algorithms',    time:'09:42 AM', color:'var(--emerald)' },
+  { type:'return', icon:'📥', user:'Priya Reddy',   book:'OS Concepts',            time:'09:38 AM', color:'var(--blue)'    },
+  { type:'fine',   icon:'⚖️', user:'Harsha Vardhan',book:'Signals & Systems',      time:'09:30 AM', color:'var(--amber)'   },
+  { type:'issue',  icon:'📤', user:'Ananya Patel',  book:'Fluid Mechanics',        time:'09:15 AM', color:'var(--emerald)' },
+  { type:'issue',  icon:'📤', user:'Dr. Srinivas',  book:'Engineering Mathematics',time:'09:02 AM', color:'var(--emerald)' },
+  { type:'return', icon:'📥', user:'Venkat Ramana', book:'Data Structures Using C', time:'08:55 AM', color:'var(--blue)'    },
+  { type:'new',    icon:'📦', user:'Librarian',     book:'VLSI Design (×5 copies)',time:'08:30 AM', color:'var(--purple)'  },
+  { type:'return', icon:'📥', user:'Suresh Babu',   book:'Database System Concepts',time:'08:20 AM', color:'var(--blue)'   },
+];
+
+const DUE_TODAY = [
+  { name:'Priya Reddy',    book:'OS Concepts',         days:-1, color:'#8b5cf6' },
+  { name:'Harsha Vardhan', book:'Algorithms',          days:-3, color:'#ef4444' },
+  { name:'Venkat Ramana',  book:'Engineering Maths',   days:0,  color:'#10b981' },
+  { name:'Suresh Babu',    book:'Database Concepts',   days:0,  color:'#3b82f6' },
+  { name:'Dr. Srinivas',   book:'Digital Electronics', days:-7, color:'#f59e0b' },
+];
+
+const RPT_LOG = [
+  { time:'09:42',user:'Ravi Kumar',  userId:'22VR1A0501',book:'Introduction to Algorithms',type:'Issued',  due:'2025-04-04',fine:0,  lib:'K.Devi' },
+  { time:'09:38',user:'Priya Reddy', userId:'21VR1A0223',book:'OS Concepts',               type:'Returned',due:'2025-03-20',fine:4,  lib:'K.Devi' },
+  { time:'09:30',user:'H. Vardhan',  userId:'22VR1A0609',book:'Signals & Systems',         type:'Fine Paid',due:'2025-03-10',fine:50, lib:'K.Devi' },
+  { time:'09:15',user:'Ananya Patel',userId:'23VR1A0301',book:'Fluid Mechanics',           type:'Issued',  due:'2025-04-04',fine:0,  lib:'K.Devi' },
+  { time:'09:02',user:'Dr. Srinivas',userId:'FAC-2019',  book:'Engineering Mathematics',   type:'Issued',  due:'2025-04-18',fine:0,  lib:'K.Devi' },
+  { time:'08:55',user:'V. Ramana',   userId:'23VR1A1201',book:'Data Structures Using C',   type:'Returned',due:'2025-03-21',fine:0,  lib:'K.Devi' },
+  { time:'08:20',user:'Suresh Babu', userId:'22VR1A0112',book:'Database System Concepts',  type:'Returned',due:'2025-03-21',fine:0,  lib:'K.Devi' },
+];
+
+const FINE_RATE = 2; // ₹2/day
+
+/* ═══════════════════════════════
+   NAVIGATION
+═══════════════════════════════ */
+const PAGES = {
+  dashboard:  { icon:'🏠', title:'Librarian Desk',  bc:'Dashboard' },
+  circulation:{ icon:'🔄', title:'Circulation Hub', bc:'Issue & Return' },
+  inventory:  { icon:'📖', title:'Inventory Manager',bc:'Books Catalog' },
+  reports:    { icon:'📊', title:'Reports & Logs',  bc:'Daily Activity' },
+};
+
+function nav(sec, el) {
+  document.querySelectorAll('.sb-link').forEach(l=>l.classList.remove('active'));
+  if (el) el.classList.add('active');
+  else document.querySelector(`[data-sec="${sec}"]`)?.classList.add('active');
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const s = document.getElementById('sec-'+sec);
+  if (s) s.classList.add('active');
+  const p = PAGES[sec]||{};
+  document.getElementById('tbIcon').textContent = p.icon||'📌';
+  document.getElementById('tbTitle').textContent = p.title||sec;
+  document.getElementById('tbBc').textContent = '/ '+(p.bc||'');
+  if (sec==='inventory') renderInvTable(1);
+  if (sec==='reports')   initReports();
+}
+
+function toggleSb() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+/* ═══════════════════════════════
+   DASHBOARD INIT
+═══════════════════════════════ */
+let dashChart, rptChart, rptPie;
+
+function initDashboard() {
+  renderDueList();
+  renderRecentFeed();
+  initDashChart();
+  document.getElementById('logDate').textContent =
+    'Date: ' + new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+function renderDueList() {
+  document.getElementById('dueList').innerHTML = DUE_TODAY.map(d=>{
+    const overdue = d.days < 0;
+    const today   = d.days === 0;
+    const chipCls = overdue ? 'style="background:var(--red-bg);color:var(--red)"'
+                            : 'style="background:var(--amber-bg);color:var(--amber)"';
+    const chipTxt = overdue ? `${Math.abs(d.days)}d overdue` : 'Due today';
+    return `
+      <div class="due-item">
+        <div class="due-av" style="background:${d.color}">${d.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+        <div><div class="due-name">${d.name}</div><div class="due-book">${d.book}</div></div>
+        <span class="pill due-days" ${chipCls}>${chipTxt}</span>
+      </div>`;
+  }).join('');
+}
+
+function renderRecentFeed() {
+  document.getElementById('recentFeed').innerHTML = RECENT_ACTIVITY.map(a=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);animation:sIn .3s var(--ease)">
+      <div style="width:30px;height:30px;border-radius:8px;background:rgba(0,0,0,.04);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0">${a.icon}</div>
+      <div style="flex:1">
+        <div style="font-size:.79rem;font-weight:600;color:var(--slate-800)">${a.user}</div>
+        <div style="font-size:.7rem;color:var(--slate-400);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px">${a.book}</div>
+      </div>
+      <div style="font-size:.68rem;color:var(--slate-400);flex-shrink:0">${a.time}</div>
+    </div>`).join('');
+}
+
+function initDashChart() {
+  const ctx = document.getElementById('dashChart').getContext('2d');
+  dashChart = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:['8am','9am','10am','11am','12pm','1pm','2pm','3pm','4pm','5pm'],
+      datasets:[
+        { label:'Issued',   data:[5,8,12,9,6,10,8,7,4,3], backgroundColor:'rgba(16,185,129,.75)', borderRadius:6 },
+        { label:'Returned', data:[3,6,9,7,5,8,7,6,4,2],   backgroundColor:'rgba(59,130,246,.65)', borderRadius:6 },
+      ]
+    },
+    options:{ responsive:true,plugins:{legend:{labels:{font:{family:'DM Sans',size:11},usePointStyle:true}}},
+      scales:{x:{grid:{display:false},ticks:{font:{family:'DM Sans',size:10}}},
+              y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{family:'DM Sans',size:10},stepSize:3}}}}
+  });
+}
+
+/* ═══════════════════════════════
+   OMNI SEARCH
+═══════════════════════════════ */
+function handleOmni(val) {
+  if (!val.trim()) return;
+  // detect type
+  if (/^\d{10,13}$/.test(val.replace(/-/g,''))) {
+    // Looks like ISBN
+    const book = BOOKS_DB[val.replace(/-/g,'')];
+    if (book) toast('ok',`📖 Found: "${book.title}" by ${book.author} — ${book.avail} copies available`,'🔍');
+    else toast('warn',`ISBN ${val} not found in local database. Try the Inventory Manager.`,'⚠️');
+  } else if (/^\d{2}VR|^FAC-|^ADM-|^LIB-/.test(val)) {
+    // Student/Faculty ID
+    const s = STUDENTS[val];
+    if (s) toast('ok',`👤 Found: ${s.name} (${s.dept}) — ${s.books}/${s.maxBooks} books, status: ${s.status.toUpperCase()}`,'🔍');
+    else toast('warn',`User ID "${val}" not found.`,'⚠️');
+  } else if (val.length > 3) {
+    // Book title search
+    const found = ALL_BOOKS_LIST.filter(b=>b.title.toLowerCase().includes(val.toLowerCase())).slice(0,3);
+    if (found.length) toast('ok',`Found ${found.length} book(s): ${found.map(b=>b.title).join(', ')}`,'📚');
+    else toast('warn',`No books found matching "${val}".`,'⚠️');
+  }
+}
+
+document.getElementById('omniInput').addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.target.value=''; e.target.blur();}
+  if(e.key==='Enter')handleOmni(e.target.value);
+});
+
+/* ═══════════════════════════════
+   CIRCULATION
+═══════════════════════════════ */
+let circMode = 'issue';
+let loadedStudent = null;
+let scannedBooks = [];
+
+function setMode(mode) {
+  circMode = mode;
+  document.getElementById('mBtnIssue').classList.toggle('active', mode==='issue');
+  document.getElementById('mBtnReturn').classList.toggle('active', mode==='return');
+  const banner = document.getElementById('modeBanner');
+  const title  = document.getElementById('bookPanelTitle');
+  if (mode==='issue') {
+    banner.style.cssText='background:var(--emerald-bg);border:1px solid var(--emerald);border-radius:var(--r-md);padding:10px 14px;font-size:.8rem;font-weight:600;color:var(--emerald-dark)';
+    banner.textContent='📤 Issue Mode: Scan ISBNs below to add books to this transaction';
+    title.textContent='📤 Scan Books to Issue';
+  } else {
+    banner.style.cssText='background:var(--blue-bg);border:1px solid var(--blue);border-radius:var(--r-md);padding:10px 14px;font-size:.8rem;font-weight:600;color:var(--blue-dark)';
+    banner.textContent='📥 Return Mode: Scan ISBNs of books being returned — fines calculated automatically';
+    title.textContent='📥 Scan Books to Return';
+  }
+  scannedBooks=[];
+  renderScannedList();
+  document.getElementById('circFeedback').innerHTML='';
+}
+
+function lookupStudent(id) {
+  id = id.trim();
+  if (!id) { toast('err','Please enter a student or faculty ID.','⚠️'); return; }
+  const s = STUDENTS[id];
+  const card = document.getElementById('userInfoCard');
+  if (!s) {
+    loadedStudent = null;
+    card.innerHTML=`
+      <div class="feedback-anim fb-err">
+        <div class="fb-icon">❌</div>
+        <div class="fb-msg" style="color:var(--red)">User ID "${id}" not found in the system.</div>
+      </div>`;
+    toast('err',`User "${id}" not found.`,'❌'); return;
+  }
+  loadedStudent = { ...s, id };
+  const eligCls  = s.status==='ok'?'elig-ok ':'elig-bad ';
+  const eligIcon = s.status==='blocked'?'🚫':s.status==='overdue'?'⚠️':'✅';
+  const eligTxt  = s.status==='ok'?'<span class="pill p-green">Eligible</span>':s.status==='overdue'?'<span class="pill p-amber">Overdue</span>':'<span class="pill p-red">Blocked</span>';
+
+  card.innerHTML=`
+    <div class="user-id-card">
+      <div class="uid-av" style="background:${s.color}">${s.av}</div>
+      <div>
+        <div class="uid-name">${s.name}</div>
+        <div class="uid-id">${id}</div>
+        <div class="uid-dept">${s.dept}</div>
+        <div style="margin-top:6px">${eligTxt}</div>
+      </div>
+      <div class="eligibility ${eligCls}">${eligIcon}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px">
+      <div style="background:var(--surface-2);border-radius:var(--r-md);padding:10px;border:1px solid var(--border);text-align:center">
+        <div style="font-size:1.2rem;font-weight:800;color:${s.books>=s.maxBooks?'var(--red)':'var(--slate-900)'}">${s.books}/${s.maxBooks}</div>
+        <div style="font-size:.68rem;color:var(--slate-500)">Books Held</div>
+      </div>
+      <div style="background:var(--surface-2);border-radius:var(--r-md);padding:10px;border:1px solid var(--border);text-align:center">
+        <div style="font-size:1.2rem;font-weight:800;color:${s.overdue>0?'var(--red)':'var(--emerald)'}">${s.overdue}</div>
+        <div style="font-size:.68rem;color:var(--slate-500)">Overdue</div>
+      </div>
+    </div>`;
+
+  if (s.status==='blocked') {
+    toast('err',`${s.name} is BLOCKED — ${s.overdue} overdue books with unpaid fines.`,'🚫');
+  } else {
+    toast('ok',`${s.name} loaded — ${s.status==='overdue'?'has overdue books':'eligible to borrow'}.`,'👤');
+  }
+
+  // Show books held
+  const bhSec = document.getElementById('booksHeldSection');
+  const bhList = document.getElementById('booksHeldList');
+  bhSec.style.display='block';
+  if (s.books===0) {
+    bhList.innerHTML='<div style="text-align:center;padding:16px;color:var(--slate-400);font-size:.8rem">No books currently held</div>';
+  } else {
+    const held = ALL_BOOKS_LIST.slice(0,s.books);
+    bhList.innerHTML = held.map(b=>`
+      <div class="scanned-item ${circMode==='return'?'ret':'ok'}">
+        <span class="si-ico">📖</span>
+        <div class="si-info">
+          <div class="si-title">${b.title}</div>
+          <div class="si-sub">${b.isbn} · Due: ${circMode==='return'?'2025-03-21':'Active loan'}</div>
+        </div>
+        ${circMode==='return'?`<button class="btn btn-blue btn-sm" onclick="returnSingleBook('${b.isbn}','${b.title}')">Return</button>`:''}
+      </div>`).join('');
+  }
+  updateConfirmBtn();
+}
+
+function processIsbn(isbn) {
+  isbn = isbn.replace(/-/g,'').trim();
+  const manualEl = document.getElementById('manualIsbn');
+  if (manualEl) manualEl.value='';
+  if (!isbn) { toast('err','Please enter or scan an ISBN.','⚠️'); return; }
+
+  const book = BOOKS_DB[isbn];
+  if (!book) {
+    // Unknown book
+    scannedBooks.push({ isbn, title:'Unknown Book', sub:'Not found in catalog', type:'err' });
+    renderScannedList();
+    showCircFeedback('err',`⚠️ ISBN ${isbn} not found in catalog!`);
+    toast('err',`ISBN ${isbn} not found.`,'❌');
+    return;
+  }
+
+  if (circMode==='issue') {
+    if (book.avail===0) {
+      scannedBooks.push({ isbn, title:book.title, sub:'No copies available!', type:'err' });
+      renderScannedList();
+      showCircFeedback('err',`❌ "${book.title}" has no available copies!`);
+      toast('err',`"${book.title}" — no copies available.`,'📵'); return;
+    }
+    if (scannedBooks.find(b=>b.isbn===isbn)) {
+      toast('warn','This book is already in the queue.','⚠️'); return;
+    }
+    scannedBooks.push({ isbn, title:book.title, sub:`${book.author} · ${book.avail} copies avail`, type:'ok' });
+    showCircFeedback('ok',`✅ "${book.title}" added to issue queue`);
+  } else {
+    // Return mode — check if due
+    const daysOverdue = Math.floor(Math.random()*8); // simulate
+    const fine = daysOverdue * FINE_RATE;
+    scannedBooks.push({ isbn, title:book.title, sub:`${book.author} · ${daysOverdue>0?daysOverdue+'d overdue, fine ₹'+fine:'On time'}`, type:daysOverdue>0?'err':'ret', daysOverdue, fine });
+    if (fine>0) {
+      toast('warn',`"${book.title}" — ${daysOverdue} days overdue. Fine: ₹${fine}`,'⏰');
+    } else {
+      showCircFeedback('ok',`✅ "${book.title}" scanned for return — on time!`);
+    }
+  }
+  renderScannedList();
+  updateConfirmBtn();
+  document.getElementById('isbnInput').value='';
+}
+
+function returnSingleBook(isbn, title) {
+  const daysOverdue = Math.floor(Math.random()*8);
+  const fine = daysOverdue * FINE_RATE;
+  if (fine>0) {
+    showFineModal(title, daysOverdue, fine);
+  } else {
+    toast('ok',`"${title}" returned successfully — no fine.`,'📥');
+  }
+}
+
+function renderScannedList() {
+  const el = document.getElementById('scannedList');
+  if (!scannedBooks.length) {
+    el.innerHTML='<div style="text-align:center;padding:20px;color:var(--slate-300);font-size:.83rem">No books scanned yet</div>';
+  } else {
+    el.innerHTML = scannedBooks.map((b,i)=>`
+      <div class="scanned-item ${b.type}">
+        <span class="si-ico">${b.type==='err'?'❌':b.type==='ret'?'📥':'✅'}</span>
+        <div class="si-info">
+          <div class="si-title">${b.title}</div>
+          <div class="si-sub">${b.sub}</div>
+        </div>
+        <button class="si-remove" onclick="removeScanned(${i})">✕</button>
+      </div>`).join('');
+  }
+}
+
+function removeScanned(i) { scannedBooks.splice(i,1); renderScannedList(); updateConfirmBtn(); }
+function clearQueue() { scannedBooks=[]; renderScannedList(); document.getElementById('circFeedback').innerHTML=''; updateConfirmBtn(); }
+
+function updateConfirmBtn() {
+  const btn = document.getElementById('confirmTxBtn');
+  const ok  = scannedBooks.filter(b=>b.type!=='err').length > 0 && loadedStudent;
+  btn.disabled = !ok;
+  btn.style.opacity = ok ? '1' : '.5';
+  btn.textContent  = circMode==='issue'
+    ? `✅ Issue ${scannedBooks.filter(b=>b.type==='ok').length} Book(s) to ${loadedStudent?.name||'…'}`
+    : `✅ Return ${scannedBooks.filter(b=>b.type!=='err').length} Book(s)`;
+}
+
+function confirmTransaction() {
+  const overdueBooks = scannedBooks.filter(b=>b.fine>0);
+  if (circMode==='return' && overdueBooks.length) {
+    const totalFine = overdueBooks.reduce((s,b)=>s+b.fine,0);
+    showFineModal(
+      overdueBooks.map(b=>b.title).join(', '),
+      overdueBooks[0].daysOverdue,
+      totalFine,
+      true
+    ); return;
+  }
+  finaliseTransaction();
+}
+
+function finaliseTransaction() {
+  const n = scannedBooks.filter(b=>b.type!=='err').length;
+  const action = circMode==='issue'?'issued to':'returned from';
+  scannedBooks=[]; loadedStudent=null;
+  document.getElementById('userInfoCard').innerHTML=`
+    <div class="feedback-anim fb-ok">
+      <div class="fb-icon">✅</div>
+      <div class="fb-msg" style="color:var(--emerald-dark)">Transaction complete!</div>
+    </div>`;
+  document.getElementById('booksHeldSection').style.display='none';
+  document.getElementById('studentIdInput').value='';
+  renderScannedList();
+  updateConfirmBtn();
+  toast('ok',`${n} book(s) ${action} ${loadedStudent?.name||'user'} successfully.`,'✅');
+  // Re-init
+  loadedStudent = null;
+}
+
+function showCircFeedback(type, msg) {
+  const el = document.getElementById('circFeedback');
+  el.innerHTML=`
+    <div class="feedback-anim ${type==='ok'?'fb-ok':'fb-err'}" style="padding:14px">
+      <div class="fb-icon" style="font-size:2rem">${type==='ok'?'✅':'❌'}</div>
+      <div class="fb-msg" style="color:${type==='ok'?'var(--emerald-dark)':'var(--red)'}">${msg}</div>
+    </div>`;
+  setTimeout(()=>{el.innerHTML='';},2500);
+}
+
+/* ═══════════════════════════════
+   FINE MODAL
+═══════════════════════════════ */
+let pendingFineAmount = 0;
+
+function showFineModal(bookTitle, days, fine, bulk=false) {
+  pendingFineAmount = fine;
+  document.getElementById('fineModalBody').innerHTML=`
+    <div class="fine-ticker">
+      <div style="font-size:.75rem;font-weight:700;color:var(--amber);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px">⚠️ Overdue Fine Calculation</div>
+      <div class="fine-calc">
+        <span class="val">${days} days</span>
+        <span class="op">×</span>
+        <span class="val">₹${FINE_RATE}/day</span>
+        <span class="op">=</span>
+        <span class="val" style="color:var(--red);font-size:1rem">₹${fine}</span>
+      </div>
+      <div class="fine-total">₹${fine} Total Fine</div>
+      <div style="font-size:.75rem;color:var(--slate-600);text-align:center">${bulk?'Multiple books':'Book'}: <strong>${bookTitle.length>50?bookTitle.slice(0,50)+'…':bookTitle}</strong></div>
+    </div>
+    <div class="fr" style="margin-top:4px">
+      <div class="fg"><div class="flbl">Paid Via</div>
+        <select class="fc" id="payMethod"><option>Cash at Desk</option><option>UPI / Online</option><option>Library Card Balance</option></select>
+      </div>
+      <div class="fg"><div class="flbl">Receipt No.</div>
+        <input class="fc" id="receiptNo" placeholder="Auto-generated" readonly value="RCP-${Date.now().toString().slice(-6)}">
+      </div>
+    </div>`;
+  openM('fineModal');
+}
+
+function payFine() {
+  closeM('fineModal');
+  toast('ok',`Fine ₹${pendingFineAmount} collected. Receipt generated.`,'💰');
+  if (loadedStudent) finaliseTransaction();
+}
+function addToLedger() {
+  closeM('fineModal');
+  toast('warn',`Fine ₹${pendingFineAmount} added to student's outstanding ledger.`,'📒');
+  finaliseTransaction();
+}
+function waveFine() {
+  closeM('fineModal');
+  openM('waiveModal');
+}
+function confirmWaive() {
+  const reason = document.getElementById('waiveReason').value;
+  if (!reason) { toast('err','Please select a waiver reason.','⚠️'); return; }
+  closeM('waiveModal');
+  toast('ok',`Fine ₹${pendingFineAmount} waived. Reason: ${reason}. Logged for audit.`,'🤝');
+  finaliseTransaction();
+}
+
+/* ═══════════════════════════════
+   INVENTORY
+═══════════════════════════════ */
+let filteredInv = [...ALL_BOOKS_LIST]; let invPage=1; const invPPG=8;
+let discardBookId = null;
+
+function filterInv() {
+  const q  = document.getElementById('invSearch').value.toLowerCase();
+  const c  = document.getElementById('invCatF').value;
+  const st = document.getElementById('invStatF').value;
+  filteredInv = ALL_BOOKS_LIST.filter(b=>
+    (!q || (b.title+b.author+b.isbn).toLowerCase().includes(q)) &&
+    (!c  || b.category===c) &&
+    (!st || b.status===st)
+  );
+  invPage=1; renderInvTable(1);
+}
+
+function renderInvTable(page) {
+  invPage=page;
+  const start=(page-1)*invPPG, end=start+invPPG;
+  const rows=filteredInv.slice(start,end);
+  const spMap={ Available:'p-green', Issued:'p-blue', Lost:'p-red', Damaged:'p-amber' };
+  const conMap={ Excellent:'p-green', Good:'p-green', Fair:'p-amber', Poor:'p-red' };
+  document.getElementById('invTbody').innerHTML = rows.length
+    ? rows.map(b=>`
+      <tr>
+        <td><div style="font-weight:600;font-size:.83rem;color:var(--slate-900);max-width:200px">${b.title}</div>
+            <div style="font-size:.7rem;color:var(--slate-500)">${b.author}</div></td>
+        <td style="font-family:var(--font-mono);font-size:.72rem;color:var(--slate-500)">${b.isbn}</td>
+        <td><span class="pill p-slate" style="font-size:.64rem">${b.category}</span></td>
+        <td style="font-size:.85rem;text-align:center">
+          <span style="font-weight:700;color:${b.avail===0?'var(--red)':'var(--emerald)'}">${b.avail}</span>
+          <span style="color:var(--slate-400)"> / ${b.avail+Math.floor(Math.random()*3)+2}</span>
+        </td>
+        <td style="font-family:var(--font-mono);font-size:.75rem;color:var(--slate-500)">${b.location}</td>
+        <td><span class="pill ${conMap[b.condition]||'p-slate'}">${b.condition||'Good'}</span></td>
+        <td><span class="pill ${spMap[b.status]||'p-slate'}">${b.status}</span></td>
+        <td style="text-align:right">
+          <div style="display:flex;gap:6px;justify-content:flex-end">
+            <button class="btn btn-outline btn-sm btn-icon" title="Edit" onclick="toast('info','Edit form connects to your backend API.','✏️')">✏️</button>
+            <button class="btn btn-danger btn-sm" title="Mark Lost/Damaged" onclick="openDiscard('${b.id}','${b.title.replace(/'/g,"\'")}')">⚠️ Discard</button>
+          </div>
+        </td>
+      </tr>`).join('')
+    : `<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--slate-400);font-size:.85rem">No books match your filter.</td></tr>`;
+
+  document.getElementById('invCount').textContent=`${filteredInv.length} books`;
+  document.getElementById('invPaginInfo').textContent=
+    `Showing ${Math.min(start+1,filteredInv.length)}–${Math.min(end,filteredInv.length)} of ${filteredInv.length}`;
+  renderPgn('invPagination',page,Math.ceil(filteredInv.length/invPPG),renderInvTable);
+}
+
+function openDiscard(id, title) {
+  discardBookId = id;
+  document.querySelectorAll('.reason-opt').forEach(o=>o.classList.remove('selected'));
+  document.getElementById('discardNotes').value='';
+  openM('discardModal');
+}
+function selectReason(el) {
+  document.querySelectorAll('.reason-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function confirmDiscard() {
+  const sel=document.querySelector('.reason-opt.selected input');
+  if (!sel) { toast('err','Please select a reason.','⚠️'); return; }
+  closeM('discardModal');
+  toast('ok',`Book marked as "${sel.value}". Loss report logged for Admin.`,'📋');
+}
+
+/* Scanner / Auto-fill */
+let scannerFilled = false;
+function autoFillBook(isbn) {
+  isbn = isbn.replace(/-/g,'');
+  if (isbn.length<10) return;
+  const book = BOOKS_DB[isbn];
+  const btn = document.getElementById('invAddBtn');
+  if (book) {
+    setInvField('if-title',    book.title);
+    setInvField('if-author',   book.author);
+    setInvField('if-publisher',book.publisher);
+    setInvField('if-category', book.category);
+    btn.disabled=false; btn.style.opacity='1';
+    scannerFilled=true;
+    toast('ok',`📡 Auto-filled from catalog: "${book.title}"!`,'✅');
+  } else {
+    // Simulate Google Books API call
+    setInvField('if-title',    'Fetching from Google Books…');
+    setInvField('if-author',   'Fetching…');
+    setInvField('if-publisher','Fetching…');
+    setInvField('if-category', 'Fetching…');
+    setTimeout(()=>{
+      setInvField('if-title',    'Advanced VLSI Design');
+      setInvField('if-author',   'M. Annamalai');
+      setInvField('if-publisher','Anna University Press');
+      setInvField('if-category', 'Electronics');
+      btn.disabled=false; btn.style.opacity='1';
+      scannerFilled=true;
+      toast('ok','📡 Auto-filled via Google Books API!','✅');
+    },1200);
+  }
+}
+function setInvField(id,val) {
+  const el=document.getElementById(id);
+  if (el) { el.textContent=val; el.classList.remove('empty'); el.closest('.ifield').classList.add('filled'); }
+}
+function clearScannerFields() {
+  ['if-title','if-author','if-publisher','if-category'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.textContent='— Awaiting scan —'; el.classList.add('empty'); el.closest('.ifield').classList.remove('filled');
+  });
+  document.getElementById('invIsbn').value='';
+  document.getElementById('if-edition').value='';
+  document.getElementById('if-shelf').value='';
+  document.getElementById('invAddBtn').disabled=true;
+  document.getElementById('invAddBtn').style.opacity='.4';
+  scannerFilled=false;
+}
+function addFromScanner() {
+  if (!scannerFilled) return;
+  const edition=document.getElementById('if-edition').value.trim();
+  const shelf=document.getElementById('if-shelf').value.trim();
+  if (!shelf) { toast('err','Please enter a shelf location.','⚠️'); return; }
+  toast('ok','Book added to inventory successfully!','📚');
+  clearScannerFields();
+}
+
+function openAddBook() {
+  document.getElementById('addBookBody').innerHTML=`
+    <div class="fg"><div class="flbl">Title *</div><input class="fc" id="ab-title" placeholder="Book title"></div>
+    <div class="fr">
+      <div class="fg"><div class="flbl">Author *</div><input class="fc" id="ab-author" placeholder="Author name(s)"></div>
+      <div class="fg"><div class="flbl">ISBN *</div><input class="fc" id="ab-isbn" placeholder="978-…" style="font-family:var(--font-mono)"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><div class="flbl">Publisher</div><input class="fc" id="ab-pub" placeholder="Publisher"></div>
+      <div class="fg"><div class="flbl">Year</div><input class="fc" type="number" id="ab-year" placeholder="2024"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><div class="flbl">Category</div><select class="fc" id="ab-cat"><option>Computer Science</option><option>Electronics</option><option>Mathematics</option><option>Management</option><option>Physics</option><option>General Fiction</option></select></div>
+      <div class="fg"><div class="flbl">No. of Copies</div><input class="fc" type="number" id="ab-copies" value="1" min="1"></div>
+    </div>
+    <div class="fg"><div class="flbl">Shelf Location</div><input class="fc" id="ab-loc" placeholder="e.g. A-2-S-3" style="font-family:var(--font-mono)"></div>`;
+  openM('addBookModal');
+}
+function saveNewBook() {
+  const title=document.getElementById('ab-title')?.value.trim();
+  if (!title) { toast('err','Please enter a book title.','⚠️'); return; }
+  closeM('addBookModal');
+  toast('ok',`"${title}" added to inventory!`,'📚');
+}
+
+/* ═══════════════════════════════
+   REPORTS
+═══════════════════════════════ */
+let filteredRpt=[...RPT_LOG];
+
+function initReports() {
+  if (!rptChart) {
+    const ctx1=document.getElementById('rptChart').getContext('2d');
+    rptChart=new Chart(ctx1,{
+      type:'line',
+      data:{
+        labels:['8am','9am','10am','11am','12pm','1pm','2pm','3pm','4pm','5pm'],
+        datasets:[
+          { label:'Issued',   data:[5,8,12,9,6,10,8,7,4,3],border‌Color:'#10b981',backgroundColor:'rgba(16,185,129,.1)',tension:.4,fill:true,pointRadius:3,borderColor:'#10b981' },
+          { label:'Returned', data:[3,6,9,7,5,8,7,6,4,2],borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.08)',tension:.4,fill:true,pointRadius:3 },
+        ]
+      },
+      options:{responsive:true,plugins:{legend:{labels:{font:{family:'DM Sans',size:11},usePointStyle:true}}},
+        scales:{x:{grid:{display:false},ticks:{font:{family:'DM Sans',size:10}}},y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{family:'DM Sans',size:10}}}}}
+    });
+  }
+  if (!rptPie) {
+    const ctx2=document.getElementById('rptPie').getContext('2d');
+    rptPie=new Chart(ctx2,{
+      type:'doughnut',
+      data:{
+        labels:['Issued','Returned','Fine Paid','Lost/Damaged'],
+        datasets:[{ data:[38,31,8,3],backgroundColor:['#10b981','#3b82f6','#f59e0b','#ef4444'],borderColor:'#fff',borderWidth:2 }]
+      },
+      options:{responsive:true,cutout:'60%',plugins:{legend:{position:'right',labels:{font:{family:'DM Sans',size:11},usePointStyle:true,padding:10}}}}
+    });
+  }
+  renderRptLog();
+  document.getElementById('logDate').textContent=
+    'Date: '+new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+function selDP(el,range) {
+  document.querySelectorAll('.dpill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderRptLog();
+}
+
+function filterRpt() { renderRptLog(); }
+
+function renderRptLog() {
+  const q   = document.getElementById('rptSearch')?.value.toLowerCase()||'';
+  const typ = document.getElementById('rptType')?.value||'';
+  const rows = RPT_LOG.filter(r=>
+    (!q  || (r.user+r.book+r.userId).toLowerCase().includes(q)) &&
+    (!typ|| r.type===typ)
+  );
+  const typeMap={ Issued:'p-green', Returned:'p-blue', 'Fine Paid':'p-amber', Lost:'p-red' };
+  document.getElementById('rptTbody').innerHTML = rows.map(r=>`
+    <tr>
+      <td style="font-family:var(--font-mono);font-size:.78rem;color:var(--slate-600)">${r.time}</td>
+      <td><div style="font-weight:600;font-size:.81rem">${r.user}</div><div style="font-size:.68rem;color:var(--slate-400);font-family:var(--font-mono)">${r.userId}</div></td>
+      <td style="font-size:.79rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.book}</td>
+      <td><span class="pill ${typeMap[r.type]||'p-slate'}">${r.type}</span></td>
+      <td style="font-size:.78rem;color:var(--slate-500)">${r.due}</td>
+      <td style="font-weight:700;color:${r.fine>0?'var(--red)':'var(--emerald)'}">₹${r.fine}</td>
+      <td style="font-size:.78rem;color:var(--slate-500)">${r.lib}</td>
+    </tr>`).join('');
+  document.getElementById('rptCount').textContent=`${rows.length} log entries`;
+}
+
+/* ═══════════════════════════════
+   MODAL HELPERS
+═══════════════════════════════ */
+function openM(id){ const e=document.getElementById(id); if(e){ e.classList.add('open'); document.body.style.overflow='hidden'; }}
+function closeM(id){ const e=document.getElementById(id); if(e){ e.classList.remove('open'); document.body.style.overflow=''; }}
+document.querySelectorAll('.ovl').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) closeM(o.id); }));
+
+/* ═══════════════════════════════
+   TOAST
+═══════════════════════════════ */
+function toast(type, msg, icon='ℹ️') {
+  const c=document.getElementById('toastBox');
+  const t=document.createElement('div');
+  const cls={ ok:'toast-ok', err:'toast-err', info:'toast-info', warn:'toast-warn' };
+  t.className=`toast ${cls[type]||'toast-info'}`;
+  t.innerHTML=`<span class="ti">${icon}</span><span class="tm">${msg}</span><button class="tc" onclick="this.parentElement.remove()">✕</button>`;
+  c.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(24px)'; t.style.transition='all .3s'; setTimeout(()=>t.remove(),320); },4500);
+}
+
+/* ═══════════════════════════════
+   PAGINATION
+═══════════════════════════════ */
+function renderPgn(cid, cur, total, cb) {
+  const c=document.getElementById(cid); if(!c) return;
+  if(total<=1){ c.innerHTML=''; return; }
+  let h=`<button class="pgn-btn" ${cur===1?'disabled':''} onclick="${cb.name}(${cur-1})">‹</button>`;
+  for(let i=1;i<=total;i++){
+    if(i===1||i===total||Math.abs(i-cur)<=1) h+=`<button class="pgn-btn ${i===cur?'active':''}" onclick="${cb.name}(${i})">${i}</button>`;
+    else if(Math.abs(i-cur)===2) h+=`<span style="padding:0 3px;color:var(--slate-400);font-size:.75rem">…</span>`;
+  }
+  h+=`<button class="pgn-btn" ${cur===total?'disabled':''} onclick="${cb.name}(${cur+1})">›</button>`;
+  c.innerHTML=h;
+}
+
+/* ═══════════════════════════════
+   KEYBOARD SHORTCUTS
+═══════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.altKey) {
+    if (e.key==='s'||e.key==='S') { e.preventDefault(); nav('dashboard',document.querySelector('[data-sec=dashboard]')); setTimeout(()=>document.getElementById('omniInput').focus(),100); }
+    if (e.key==='i'||e.key==='I') { e.preventDefault(); nav('circulation',document.querySelector('[data-sec=circulation]')); setTimeout(()=>setMode('issue'),100); }
+    if (e.key==='r'||e.key==='R') { e.preventDefault(); nav('circulation',document.querySelector('[data-sec=circulation]')); setTimeout(()=>setMode('return'),100); }
+    if (e.key==='Escape')          { document.querySelectorAll('.ovl.open').forEach(o=>closeM(o.id)); }
+  }
+  if (e.key==='Escape') document.querySelectorAll('.ovl.open').forEach(o=>closeM(o.id));
+});
+
+/* ═══════════════════════════════
+   BOOT
+═══════════════════════════════ */
+document.addEventListener('DOMContentLoaded', ()=>{
+  initDashboard();
+  // set today's date on report inputs
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById('rptFrom').value=today;
+  document.getElementById('rptTo').value=today;
+  console.log('%c📚 Vemu Library — Librarian Desk','font-size:18px;color:#10b981;font-weight:bold');
+  console.log('%cShortcuts: Alt+S (Search) · Alt+I (Issue) · Alt+R (Return)','font-size:12px;color:#64748b');
+});
+</script>
+</body>
+</html>
